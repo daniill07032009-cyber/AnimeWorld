@@ -90,20 +90,47 @@ export default function AnimeApp() {
   const [details, setDetails] = useState(null);
   const [saved, setSaved] = useState([]);
   const [hydrated, setHydrated] = useState(false);
+  const [userId, setUserId] = useState('');
   const [showSaved, setShowSaved] = useState(false);
   const [savedTitles, setSavedTitles] = useState({});
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem('animeworld-list') || '[]');
-      if (Array.isArray(stored)) setSaved(stored.filter(Number.isInteger));
-    } catch {}
-    setHydrated(true);
+    let active = true;
+    async function hydrateList() {
+      let id = localStorage.getItem('animeworld-user-id');
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem('animeworld-user-id', id);
+      }
+      if (active) setUserId(id);
+      let localIds = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem('animeworld-list') || '[]');
+        if (Array.isArray(stored)) localIds = stored.filter(Number.isInteger);
+      } catch {}
+      if (active) setSaved(localIds);
+      try {
+        const response = await fetch('/api/watchlist?userId=' + encodeURIComponent(id));
+        if (response.ok) {
+          const result = await response.json();
+          if (active && Array.isArray(result.animeIds)) setSaved(result.animeIds);
+        }
+      } catch {}
+      if (active) setHydrated(true);
+    }
+    hydrateList();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (hydrated) localStorage.setItem('animeworld-list', JSON.stringify(saved));
-  }, [saved, hydrated]);
+    if (!hydrated || !userId) return;
+    localStorage.setItem('animeworld-list', JSON.stringify(saved));
+    fetch('/api/watchlist', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, animeIds: saved })
+    }).catch(() => {});
+  }, [saved, hydrated, userId]);
 
   const load = useCallback(async (nextPage = 1, append = false) => {
     setLoading(true);
