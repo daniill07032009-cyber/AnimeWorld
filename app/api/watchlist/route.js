@@ -1,4 +1,4 @@
-import clientPromise from '../../../lib/mongodb';
+import getMongoClient from '../../../lib/mongodb';
 
 export const runtime = 'nodejs';
 
@@ -12,7 +12,7 @@ export async function GET(request) {
     return Response.json({ error: 'Invalid userId' }, { status: 400 });
   }
   try {
-    const client = await clientPromise;
+    const client = await getMongoClient();
     const db = client.db(process.env.MONGODB_DB || 'animeworld');
     const list = await db.collection('watchlists').findOne({ userId }, { projection: { _id: 0, animeIds: 1 } });
     return Response.json({ animeIds: list?.animeIds || [] });
