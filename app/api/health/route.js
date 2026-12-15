@@ -1,10 +1,10 @@
-import clientPromise from '../../../lib/mongodb';
+import getMongoClient from '../../../lib/mongodb';
 
 export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    const client = await clientPromise;
+    const client = await getMongoClient();
     await client.db(process.env.MONGODB_DB || 'animeworld').command({ ping: 1 });
     return Response.json({ status: 'ok', database: 'connected' });
   } catch {
